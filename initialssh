@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+    echo "Usage: $0 <ssh_target> <password> <public_key_path>"
+    echo "  ssh_target      user@host or host"
+    echo "  password        SSH password for initial authentication"
+    echo "  public_key_path path to the public key file to install"
+    exit 1
+}
+
+[[ $# -ne 3 ]] && usage
+
+TARGET="$1"
+PASSWORD="$2"
+PUBKEY="$3"
+
+[[ ! -f "$PUBKEY" ]] && { echo "Error: public key file '$PUBKEY' not found"; exit 1; }
+command -v sshpass &>/dev/null || { echo "Error: sshpass is not installed"; exit 1; }
+
+echo "[*] Installing public key on $TARGET..."
+sshpass -p "$PASSWORD" ssh-copy-id \
+    -o StrictHostKeyChecking=no \
+    -i "$PUBKEY" \
+    "$TARGET"
+
+echo "[*] Key installed. Connecting to $TARGET..."
+ssh -o StrictHostKeyChecking=no "$TARGET"

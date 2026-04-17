@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+    echo "Usage: $0 <ssh_target> <ssh_password> <new_password>"
+    echo "  ssh_target      user@host or host"
+    echo "  ssh_password    SSH password for authentication"
+    echo "  new_password    password to set for all remote users"
+    exit 1
+}
+
+[[ $# -ne 3 ]] && usage
+
+TARGET="$1"
+SSH_PASS="$2"
+NEW_PASS="$3"
+
+command -v sshpass &>/dev/null || { echo "Error: sshpass is not installed"; exit 1; }
+
+SSH_OPTS="-o StrictHostKeyChecking=no -o BatchMode=no"
+
+echo "[*] Enumerating users on $TARGET..."
+USERS=$(sshpass -p "$SSH_PASS" ssh $SSH_OPTS "$TARGET" \
+    "awk -F: '\$3 >= 1000 && \$1 != \"nobody\" {print \$1}' /etc/passwd")
+
+echo ""
+echo "[*] Users found:"
+while IFS= read -r user; do
+    echo "    $user"
+done <<< "$USERS"
+echo ""
+
+echo "[*] Setting passwords..."
+while IFS= read -r user; do
+    echo "    [$user] setting password..."
+    sshpass -p "$SSH_PASS" ssh $SSH_OPTS "$TARGET" \
+        "echo '$user:$NEW_PASS' | sudo chpasswd"
+    echo "    [$user] done"
+done <<< "$USERS"
+
+echo ""
+echo "[*] All passwords set."
