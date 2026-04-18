@@ -1,0 +1,5 @@
+sudo pkill -u dds                     # kill processes first
+sudo crontab -r -u dds               # remove crontab
+sudo deluser --remove-home dds        # delete user and home
+sudo visudo                           # manually check for leftover sudoers entries
+find / -uid 1001 2>/dev/null          # find any orphaned files by the old UID
